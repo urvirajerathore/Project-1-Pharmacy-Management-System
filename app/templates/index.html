@@ -1,5 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
+
+<!-- ==========================================
+     ORIGINAL DASHBOARD - PRESERVED
+========================================== -->
+
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2 class="fw-bold text-dark mb-0">Dashboard Overview</h2>
     <span class="badge bg-success fs-6">Database: pharmacy_db ● Live</span>
@@ -14,6 +19,7 @@
             </div>
         </div>
     </div>
+
     <div class="col-md-3">
         <div class="card text-white bg-success shadow-sm h-100 border-0">
             <div class="card-body">
@@ -22,6 +28,7 @@
             </div>
         </div>
     </div>
+
     <div class="col-md-3">
         <div class="card text-dark bg-warning shadow-sm h-100 border-0">
             <div class="card-body">
@@ -30,24 +37,1041 @@
             </div>
         </div>
     </div>
+
     <div class="col-md-3">
         <div class="card text-white bg-dark shadow-sm h-100 border-0">
             <div class="card-body">
                 <h6 class="text-uppercase opacity-75">Total Revenue</h6>
-                <h2 class="display-6 fw-bold mb-0">₹{{ "%.2f"|format(stats.revenue) }}</h2>
+                <h2 class="display-6 fw-bold mb-0">
+                    ₹{{ "%.2f"|format(stats.revenue) }}
+                </h2>
             </div>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm border-0">
+<div class="card shadow-sm border-0 mb-4">
     <div class="card-body">
         <h5 class="card-title fw-bold mb-3">Quick Actions</h5>
+
         <div class="d-flex gap-2 flex-wrap">
             <a href="/sales" class="btn btn-success">+ New Sale / Bill</a>
             <a href="/medicines" class="btn btn-primary">+ Add Medicine</a>
-            <a href="/customers" class="btn btn-outline-secondary">+ Register Customer</a>
+            <a href="/customers" class="btn btn-outline-secondary">
+                + Register Customer
+            </a>
         </div>
     </div>
 </div>
+
+
+<!-- ==========================================
+     ANALYTICS SECTION
+========================================== -->
+
+<div class="analytics-dashboard">
+
+    <div class="analytics-heading">
+        <div>
+            <h3 class="fw-bold mb-1">Pharmacy Analytics</h3>
+            <p class="text-muted mb-0">
+                Business intelligence and performance overview
+            </p>
+        </div>
+        <span class="badge bg-primary p-2">PHARMACORE</span>
+    </div>
+
+    <!-- DATE FILTER -->
+
+    <form method="GET" action="{{ url_for('main.index') }}"
+          class="analytics-filter">
+
+        <div>
+            <label for="startDate">FROM DATE</label>
+            <input
+                type="date"
+                id="startDate"
+                name="start_date"
+                class="form-control"
+                value="{{ start_date }}"
+            >
+        </div>
+
+        <div>
+            <label for="endDate">TO DATE</label>
+            <input
+                type="date"
+                id="endDate"
+                name="end_date"
+                class="form-control"
+                value="{{ end_date }}"
+            >
+        </div>
+
+        <input type="hidden" name="form_id" value="{{ selected_form }}">
+        <input type="hidden" name="ranking_mode" value="{{ ranking_mode }}">
+        <input type="hidden" name="category_id" value="{{ selected_category }}">
+
+        <button type="submit" class="btn btn-primary btn-sm">
+            Apply Filter
+        </button>
+
+        <a href="{{ url_for('main.index') }}"
+           class="btn btn-outline-secondary btn-sm">
+            Reset
+        </a>
+    </form>
+
+
+    <!-- CHARTS: FIRST ROW -->
+
+    <div class="analytics-grid">
+
+        <!-- MONTHLY SALES -->
+
+        <div class="analytics-panel">
+            <div class="panel-heading">
+                <div>
+                    <h6>Monthly Revenue Trend</h6>
+                    <small>Sales performance over time</small>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+
+
+        <!-- TOP CUSTOMERS -->
+
+        <div class="analytics-panel">
+            <div class="panel-heading">
+                <div>
+                    <h6>Top 5 Customers</h6>
+                    <small>Ranked by customer spending</small>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="customerChart"></canvas>
+            </div>
+        </div>
+
+
+        <!-- BEST SELLING MEDICINES -->
+
+        <div class="analytics-panel">
+            <div class="panel-heading">
+                <div>
+                    <h6>Best-Selling Medicines</h6>
+                    <small>Filter by medicine form</small>
+                </div>
+
+                <select id="formFilter" class="form-select compact-select">
+                    <option value="all"
+                        {% if selected_form == 'all' %}selected{% endif %}>
+                        All Forms
+                    </option>
+
+                    {% for f in medicine_forms %}
+                    <option value="{{ f.mfid }}"
+                        {% if selected_form|string == f.mfid|string %}
+                            selected
+                        {% endif %}>
+                        {{ f.form_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="bestSellingChart"></canvas>
+            </div>
+        </div>
+
+
+        <!-- CATEGORY REVENUE -->
+
+        <div class="analytics-panel">
+            <div class="panel-heading">
+                <div>
+                    <h6>Category-wise Revenue</h6>
+                    <small>Revenue contribution by category</small>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- RANKING AND EXPIRY -->
+
+    <div class="analytics-bottom-grid">
+
+        <!-- MEDICINE RANKING -->
+
+        <div class="analytics-panel">
+            <div class="panel-heading">
+                <h6>Medicine Revenue Ranking</h6>
+
+                <select id="rankingFilter"
+                        class="form-select compact-select">
+
+                    <option value="revenue"
+                        {% if ranking_mode == 'revenue' %}selected{% endif %}>
+                        Revenue
+                    </option>
+
+                    <option value="quantity"
+                        {% if ranking_mode == 'quantity' %}selected{% endif %}>
+                        Quantity
+                    </option>
+
+                    <option value="category"
+                        {% if ranking_mode == 'category' %}selected{% endif %}>
+                        Category
+                    </option>
+                </select>
+            </div>
+
+            <div class="mb-2">
+                <select id="categoryFilter"
+                        class="form-select compact-select">
+
+                    <option value="all">All Categories</option>
+
+                    {% for c in categories %}
+                    <option value="{{ c.catid }}"
+                        {% if selected_category|string == c.catid|string %}
+                            selected
+                        {% endif %}>
+                        {{ c.catname }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="table-responsive">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Medicine</th>
+                            <th>Category</th>
+                            <th>Qty</th>
+                            <th>Revenue</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for r in medicine_ranking %}
+                        <tr>
+                            <td>
+                                <span class="rank-number">
+                                    {{ loop.index }}
+                                </span>
+                            </td>
+                            <td>{{ r.name }}</td>
+                            <td>{{ r.catname }}</td>
+                            <td>{{ r.quantity_sold }}</td>
+                            <td class="fw-bold">
+                                ₹{{ "%.0f"|format(r.total_revenue or 0) }}
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-message">
+                                No data available
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+
+        <!-- MEDICINE EXPIRY -->
+
+        {% set expiry_counts = namespace(expired=0, soon=0, safe=0) %}
+
+        {% for r in expiry_analysis %}
+            {% if r.expiry_status == 'Expired' %}
+                {% set expiry_counts.expired = expiry_counts.expired + 1 %}
+            {% elif r.expiry_status == 'Expiring Soon' %}
+                {% set expiry_counts.soon = expiry_counts.soon + 1 %}
+            {% else %}
+                {% set expiry_counts.safe = expiry_counts.safe + 1 %}
+            {% endif %}
+        {% endfor %}
+
+        <div class="analytics-panel">
+            <h6 class="mb-3">Medicine Expiry Status</h6>
+
+            <div class="expiry-options">
+
+                <label class="expiry-option">
+                    <input type="checkbox"
+                           class="expiry-check"
+                           value="Expired">
+
+                    <span>
+                        <strong class="text-danger">
+                            {{ expiry_counts.expired }}
+                        </strong>
+                        Expired
+                    </span>
+                </label>
+
+                <label class="expiry-option">
+                    <input type="checkbox"
+                           class="expiry-check"
+                           value="Expiring Soon">
+
+                    <span>
+                        <strong class="text-warning">
+                            {{ expiry_counts.soon }}
+                        </strong>
+                        Expiring soon
+                    </span>
+                </label>
+
+                <label class="expiry-option">
+                    <input type="checkbox"
+                           class="expiry-check"
+                           value="Safe">
+
+                    <span>
+                        <strong class="text-success">
+                            {{ expiry_counts.safe }}
+                        </strong>
+                        Safe
+                    </span>
+                </label>
+
+            </div>
+
+            <div class="expiry-chart-container">
+                <div>
+                    <small class="text-muted">
+                        Expiry distribution · days remaining
+                    </small>
+                    <div class="expiry-chart">
+                        <canvas id="expiryChart"></canvas>
+                    </div>
+                </div>
+
+                <div>
+                    <small class="text-muted">Expiry interpretation</small>
+
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <span class="expiry-status expired">
+                            Expired
+                        </span>
+
+                        <span class="expiry-status soon">
+                            Within 30 days
+                        </span>
+
+                        <span class="expiry-status safe">
+                            Beyond 30 days
+                        </span>
+                    </div>
+
+                    <small class="text-muted d-block mt-2">
+                        Select a checkbox to view the corresponding
+                        medicine list.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- EXPIRY MEDICINE LIST -->
+
+    <div class="expiry-list" id="expiryList">
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong>Filtered Medicine List</strong>
+            <span class="badge bg-secondary" id="expiryCount">
+                0 medicines
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="analytics-table">
+                <thead>
+                    <tr>
+                        <th>Medicine</th>
+                        <th>Expiry Date</th>
+                        <th>Days Remaining</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="expiryListBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- ==========================================
+     ANALYTICS STYLING
+========================================== -->
+
+<style>
+    .analytics-dashboard {
+        margin-top: 28px;
+        padding-bottom: 15px;
+    }
+
+    .analytics-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .analytics-heading h3 {
+        font-size: 22px;
+    }
+
+    .analytics-heading p {
+        font-size: 12px;
+    }
+
+    .analytics-filter {
+        display: flex;
+        align-items: end;
+        gap: 9px;
+        flex-wrap: wrap;
+        background: #fff;
+        border: 1px solid #e6eaf0;
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+    }
+
+    .analytics-filter label {
+        display: block;
+        font-size: 10px;
+        color: #77859a;
+        margin-bottom: 3px;
+        font-weight: 600;
+    }
+
+    .analytics-filter input {
+        width: 145px;
+        height: 32px;
+        font-size: 11px;
+    }
+
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .analytics-bottom-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .analytics-panel {
+        background: #fff;
+        border: 1px solid #e7ebf1;
+        border-radius: 8px;
+        padding: 12px 14px;
+        min-width: 0;
+    }
+
+    .panel-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .panel-heading h6,
+    .analytics-panel > h6 {
+        font-size: 13px;
+        font-weight: 700;
+        color: #253953;
+        margin: 0;
+    }
+
+    .panel-heading small {
+        font-size: 10px;
+        color: #929daf;
+    }
+
+    .chart-container {
+        height: 145px;
+        position: relative;
+    }
+
+    .compact-select {
+        width: auto;
+        max-width: 145px;
+        min-width: 105px;
+        height: 29px;
+        font-size: 11px;
+        padding: 3px 24px 3px 8px;
+    }
+
+    .analytics-table {
+        width: 100%;
+        font-size: 11px;
+        border-collapse: collapse;
+    }
+
+    .analytics-table th {
+        color: #8591a3;
+        font-size: 9px;
+        text-transform: uppercase;
+        font-weight: 700;
+        background: #f7f9fc;
+        padding: 7px 8px;
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    .analytics-table td {
+        padding: 7px 8px;
+        border-bottom: 1px solid #eff1f5;
+    }
+
+    .analytics-table tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .rank-number {
+        display: inline-flex;
+        width: 20px;
+        height: 20px;
+        align-items: center;
+        justify-content: center;
+        background: #edf3ff;
+        color: #3569c8;
+        border-radius: 5px;
+        font-weight: 700;
+    }
+
+    .empty-message {
+        color: #9aa4b3;
+        text-align: center;
+        padding: 12px;
+    }
+
+    .expiry-options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+        margin-bottom: 10px;
+    }
+
+    .expiry-option {
+        border: 1px solid #e9edf3;
+        border-radius: 6px;
+        padding: 7px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        font-size: 10px;
+    }
+
+    .expiry-option input {
+        margin: 0;
+    }
+
+    .expiry-option strong {
+        display: block;
+        font-size: 15px;
+    }
+
+    .expiry-chart-container {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .expiry-chart {
+        height: 105px;
+        position: relative;
+    }
+
+    .expiry-status {
+        display: inline-block;
+        padding: 4px 6px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .expiry-status.expired {
+        background: #ffeded;
+        color: #bd4545;
+    }
+
+    .expiry-status.soon {
+        background: #fff3df;
+        color: #a66c0b;
+    }
+
+    .expiry-status.safe {
+        background: #e8f7ef;
+        color: #238451;
+    }
+
+    .expiry-list {
+        display: none;
+        background: white;
+        border: 1px solid #e7ebf1;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+
+    .expiry-list.visible {
+        display: block;
+    }
+
+    @media (max-width: 900px) {
+        .analytics-grid,
+        .analytics-bottom-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    @media (max-width: 650px) {
+        .analytics-grid,
+        .analytics-bottom-grid,
+        .expiry-chart-container {
+            grid-template-columns: 1fr;
+        }
+
+        .expiry-options {
+            grid-template-columns: 1fr;
+        }
+
+        .analytics-filter > div {
+            flex: 1;
+        }
+
+        .analytics-filter input {
+            width: 100%;
+        }
+
+        .chart-container {
+            height: 180px;
+        }
+    }
+</style>
+
+
+<!-- ==========================================
+     CHARTS AND JAVASCRIPT
+========================================== -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@sgratzl/chartjs-chart-boxplot"></script>
+
+<script>
+const monthly = {{ monthly_sales|tojson }};
+const customers = {{ top_customers|tojson }};
+const bestSelling = {{ best_selling|tojson }};
+const categories = {{ category_revenue|tojson }};
+const expiry = {{ expiry_analysis|tojson }};
+
+Chart.defaults.font.family = "Arial, sans-serif";
+Chart.defaults.font.size = 10;
+Chart.defaults.color = "#77869a";
+
+const baseOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        legend: {
+            display: false
+        }
+    }
+};
+
+
+// ==========================================
+// 1. MONTHLY REVENUE CHART
+// ==========================================
+
+new Chart(document.getElementById("monthlyChart"), {
+    type: "line",
+
+    data: {
+        labels: monthly.map(x => x.month),
+
+        datasets: [{
+            data: monthly.map(
+                x => Number(x.monthly_revenue || 0)
+            ),
+            borderColor: "#4779d1",
+            backgroundColor: "rgba(71,121,209,.10)",
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            borderWidth: 2
+        }]
+    },
+
+    options: {
+        ...baseOptions,
+
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    maxTicksLimit: 5
+                }
+            },
+
+            x: {
+                ticks: {
+                    maxTicksLimit: 7
+                }
+            }
+        }
+    }
+});
+
+
+// ==========================================
+// 2. TOP 5 CUSTOMERS
+// ==========================================
+
+new Chart(document.getElementById("customerChart"), {
+    type: "bar",
+
+    data: {
+        labels: customers.map(x => x.cname),
+
+        datasets: [{
+            data: customers.map(
+                x => Number(x.total_spent || 0)
+            ),
+            backgroundColor: "#4779d1",
+            borderRadius: 3,
+            barThickness: 15
+        }]
+    },
+
+    options: {
+        ...baseOptions,
+
+        indexAxis: "y",
+
+        scales: {
+            x: {
+                beginAtZero: true,
+                ticks: {
+                    maxTicksLimit: 5
+                }
+            },
+
+            y: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+
+// ==========================================
+// 3. BEST-SELLING MEDICINES
+// ==========================================
+
+new Chart(document.getElementById("bestSellingChart"), {
+    type: "bar",
+
+    data: {
+        labels: bestSelling.map(x => x.name),
+
+        datasets: [{
+            data: bestSelling.map(
+                x => Number(x.total_quantity_sold || 0)
+            ),
+            backgroundColor: "#36a27b",
+            borderRadius: 3,
+            barThickness: 13
+        }]
+    },
+
+    options: {
+        ...baseOptions,
+
+        indexAxis: "y",
+
+        scales: {
+            x: {
+                beginAtZero: true,
+                ticks: {
+                    maxTicksLimit: 5
+                }
+            },
+
+            y: {
+                grid: {
+                    display: false
+                }
+            }
+        }
+    }
+});
+
+
+// ==========================================
+// 4. CATEGORY-WISE REVENUE
+// ==========================================
+
+new Chart(document.getElementById("categoryChart"), {
+    type: "doughnut",
+
+    data: {
+        labels: categories.map(x => x.catname),
+
+        datasets: [{
+            data: categories.map(
+                x => Number(x.category_revenue || 0)
+            ),
+
+            backgroundColor: [
+                "#4779d1",
+                "#36a27b",
+                "#e9a23b",
+                "#9273cf",
+                "#e36b6b",
+                "#52a9b5",
+                "#8493a8",
+                "#d28caa"
+            ],
+
+            borderWidth: 2,
+            borderColor: "#fff"
+        }]
+    },
+
+    options: {
+        ...baseOptions,
+
+        cutout: "65%",
+
+        plugins: {
+            legend: {
+                display: true,
+                position: "right",
+
+                labels: {
+                    boxWidth: 8,
+                    padding: 8
+                }
+            }
+        }
+    }
+});
+
+
+// ==========================================
+// 5. DYNAMIC MEDICINE EXPIRY CHART
+// The chart and filtered list use the same checkbox selection.
+// Each selected medicine is shown with its days remaining.
+// Negative values indicate already-expired medicines.
+// ==========================================
+
+const expiryCanvas = document.getElementById("expiryChart");
+const checks = document.querySelectorAll(".expiry-check");
+const expiryList = document.getElementById("expiryList");
+const expiryBody = document.getElementById("expiryListBody");
+const expiryCount = document.getElementById("expiryCount");
+
+const expiryChart = new Chart(expiryCanvas, {
+    type: "bar",
+    data: {
+        labels: [],
+        datasets: [{
+            label: "Days remaining",
+            data: [],
+            backgroundColor: [],
+            borderRadius: 4,
+            barThickness: 12
+        }]
+    },
+    options: {
+        ...baseOptions,
+        indexAxis: "y",
+        plugins: {
+            ...baseOptions.plugins,
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    label: context => {
+                        const value = context.parsed.x;
+                        return value < 0
+                            ? `${Math.abs(value)} days past expiry`
+                            : `${value} days remaining`;
+                    }
+                }
+            }
+        },
+        scales: {
+            x: {
+                beginAtZero: true,
+                title: {
+                    display: true,
+                    text: "Days remaining (negative = expired)"
+                },
+                ticks: { maxTicksLimit: 6 }
+            },
+            y: {
+                grid: { display: false },
+                ticks: {
+                    autoSkip: true,
+                    maxTicksLimit: 8
+                }
+            }
+        }
+    }
+});
+
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[c]);
+}
+
+function updateExpiryDashboard() {
+    const selected = Array.from(checks)
+        .filter(check => check.checked)
+        .map(check => check.value);
+
+    const rows = expiry.filter(
+        item => selected.includes(item.expiry_status)
+    );
+
+    // Update the filtered medicine list.
+    if (selected.length === 0) {
+        expiryList.classList.remove("visible");
+    } else {
+        expiryList.classList.add("visible");
+    }
+
+    expiryCount.textContent = rows.length + " medicines";
+
+    if (rows.length === 0) {
+        expiryBody.innerHTML = `
+            <tr>
+                <td colspan="4" class="empty-message">
+                    ${selected.length === 0
+                        ? "Select an expiry status to view medicines"
+                        : "No medicines found"}
+                </td>
+            </tr>
+        `;
+    } else {
+        expiryBody.innerHTML = rows.map(item => {
+            const cls =
+                item.expiry_status === "Expired" ? "expired" :
+                item.expiry_status === "Expiring Soon" ? "soon" :
+                "safe";
+
+            return `
+                <tr>
+                    <td>${escapeHtml(item.name)}</td>
+                    <td>${escapeHtml(item.exp_dt || "-")}</td>
+                    <td>${item.days_until_expiry ?? "-"}</td>
+                    <td>
+                        <span class="expiry-status ${cls}">
+                            ${escapeHtml(item.expiry_status)}
+                        </span>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    // Update the chart from exactly the same selected rows.
+    expiryChart.data.labels = rows.map(item => item.name);
+    expiryChart.data.datasets[0].data = rows.map(
+        item => Number(item.days_until_expiry ?? 0)
+    );
+    expiryChart.data.datasets[0].backgroundColor = rows.map(item => {
+        if (item.expiry_status === "Expired") return "#dc5555";
+        if (item.expiry_status === "Expiring Soon") return "#e9a23b";
+        return "#36a27b";
+    });
+
+    expiryChart.update();
+}
+
+checks.forEach(check => {
+    check.addEventListener("change", updateExpiryDashboard);
+});
+
+// Run once on page load so chart and list match the initial checkbox state.
+updateExpiryDashboard();
+
+
+// ==========================================
+// DROPDOWN FILTERS
+// Preserve date and other selected filters.
+// ==========================================
+
+function updateQuery(key, value) {
+
+    const url = new URL(window.location.href);
+
+    url.searchParams.set(key, value);
+
+    window.location.href = url.toString();
+}
+
+
+document.getElementById("formFilter")
+    .addEventListener("change", function() {
+        updateQuery("form_id", this.value);
+    });
+
+
+document.getElementById("rankingFilter")
+    .addEventListener("change", function() {
+        updateQuery("ranking_mode", this.value);
+    });
+
+
+document.getElementById("categoryFilter")
+    .addEventListener("change", function() {
+        updateQuery("category_id", this.value);
+    });
+
+</script>
+
 {% endblock %}

@@ -3,51 +3,147 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>PharmaCore | Pharmacy Management System</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
-</head>
-<body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="/">💊 PharmaCore MS</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto">
-                    <li class="nav-item"><a class="nav-link {{ 'active fw-bold' if request.path == '/' else '' }}" href="/">Dashboard</a></li>
-                    <li class="nav-item"><a class="nav-link {{ 'active fw-bold' if '/customers' in request.path else '' }}" href="/customers">Customers</a></li>
-                    <li class="nav-item"><a class="nav-link {{ 'active fw-bold' if '/medicines' in request.path else '' }}" href="/medicines">Medicines</a></li>
-                    <li class="nav-item"><a class="nav-link {{ 'active fw-bold' if '/sales' in request.path else '' }}" href="/sales">Sales & Billing</a></li>
-                </ul>
-            </div>
-        </div>
-    </nav>
 
-    <div class="container pb-5">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
 
-        {% block content %}{% endblock %}
-    </div>
-
-    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
-    <script>
-        function filterTable(inputId, tableId) {
-            const filter = document.getElementById(inputId).value.toLowerCase();
-            const rows = document.querySelectorAll(`#${tableId} tbody tr`);
-            rows.forEach(row => {
-                row.style.display = row.innerText.toLowerCase().includes(filter) ? "" : "none";
-            });
+    <style>
+        body {
+            background: #f3f5f9;
+            color: #25344a;
         }
-    </script>
+
+        .navbar {
+            min-height: 58px;
+        }
+
+        .navbar-brand {
+            letter-spacing: .1px;
+        }
+
+        .page-shell {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 18px 24px 24px;
+        }
+
+        @media (max-width: 650px) {
+            .page-shell {
+                padding: 14px 12px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container-fluid px-4">
+
+        <a class="navbar-brand fw-bold"
+           href="{{ url_for('main.index') }}">
+            💊 PharmaCore MS
+        </a>
+
+        <button class="navbar-toggler"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarNav"
+                aria-controls="navbarNav"
+                aria-expanded="false"
+                aria-label="Toggle navigation">
+
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+
+            <ul class="navbar-nav ms-auto">
+
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active fw-bold' if request.path == '/' else '' }}"
+                       href="{{ url_for('main.index') }}">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active fw-bold' if '/customers' in request.path else '' }}"
+                       href="/customers">
+                        Customers
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active fw-bold' if '/medicines' in request.path else '' }}"
+                       href="/medicines">
+                        Medicines
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link {{ 'active fw-bold' if '/sales' in request.path else '' }}"
+                       href="/sales">
+                        Sales &amp; Billing
+                    </a>
+                </li>
+
+            </ul>
+
+        </div>
+    </div>
+</nav>
+
+<main class="page-shell">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm"
+                     role="alert">
+
+                    {{ message }}
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert"
+                            aria-label="Close">
+                    </button>
+
+                </div>
+
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+</main>
+
+<script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+
+<script>
+    function filterTable(inputId, tableId) {
+
+        const input = document.getElementById(inputId);
+
+        if (!input) {
+            return;
+        }
+
+        const filter = input.value.toLowerCase();
+
+        document.querySelectorAll(`#${tableId} tbody tr`).forEach(row => {
+
+            row.style.display =
+                row.innerText.toLowerCase().includes(filter) ? "" : "none";
+
+        });
+    }
+</script>
+
 </body>
 </html>
